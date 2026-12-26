@@ -14,6 +14,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.widget.FrameLayout;
 
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.TextRecognition;
@@ -40,7 +43,8 @@ public class MainActivity extends Activity {
 
     private static final int PICK_FILE = 42;
     private EditText inputBox;
-    private TextView outputView;
+    private LinearLayout chatContainer;
+    private ScrollView chatScroll;
 
     private static final Set<String> STOP = new HashSet<>(Arrays.asList(
             "the","a","an","and","or","of","to","in","is","are","was","were","for","on","with","as","by","at","from",
@@ -56,52 +60,119 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(48, 48, 48, 48);
-        root.setBackgroundColor(Color.parseColor("#0F172A"));
+        root.setBackgroundColor(Color.parseColor("#FFF7ED"));
 
+        // Header like a chat app
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(40, 36, 40, 28);
+        header.setBackgroundColor(Color.WHITE);
+
+        TextView avatar = new TextView(this);
+        avatar.setText("S");
+        avatar.setTextSize(24);
+        avatar.setTextColor(Color.WHITE);
+        avatar.setGravity(Gravity.CENTER);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.parseColor("#EC4899"));
+        avatar.setBackground(circle);
+        header.addView(avatar, new LinearLayout.LayoutParams(120, 120));
+
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(28, 0, 0, 0);
         TextView title = new TextView(this);
         title.setText("StudyMate AI");
-        title.setTextSize(30);
-        title.setTextColor(Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
-
+        title.setTextSize(22);
+        title.setTextColor(Color.parseColor("#111827"));
+        titles.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("Upload PDF, text or image notes.\nGet a simple summary, keywords & predicted exam Q&A.");
-        sub.setTextColor(Color.parseColor("#CBD5E1"));
-        sub.setGravity(Gravity.CENTER);
-        sub.setPadding(0, 16, 0, 32);
-        root.addView(sub);
+        sub.setText("● Online · your study buddy");
+        sub.setTextColor(Color.parseColor("#16A34A"));
+        sub.setTextSize(14);
+        titles.addView(sub);
+        header.addView(titles);
+        root.addView(header);
+
+        // Chat area with scroll + visible scrollbar
+        chatContainer = new LinearLayout(this);
+        chatContainer.setOrientation(LinearLayout.VERTICAL);
+        chatContainer.setPadding(32, 32, 32, 32);
+
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);
+        chatScroll.setVerticalScrollBarEnabled(true);
+        chatScroll.setScrollbarFadingEnabled(false);
+        chatScroll.addView(chatContainer);
+        root.addView(chatScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        addBubble("Hi! Naan StudyMate 👋\n\nPDF, text illa image notes upload pannunga. Naan simple summary, important keywords, exam-la varum questions + answers tharen.", false);
+
+        // Bottom input bar
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(24, 20, 24, 28);
+        bar.setBackgroundColor(Color.WHITE);
 
         Button upload = new Button(this);
-        upload.setText("Upload PDF / Text / Image");
+        upload.setText("+");
+        upload.setTextSize(22);
         upload.setOnClickListener(v -> pickFile());
-        root.addView(upload);
+        bar.addView(upload, new LinearLayout.LayoutParams(130, 130));
 
         inputBox = new EditText(this);
-        inputBox.setHint("...or paste your notes here");
-        inputBox.setHintTextColor(Color.parseColor("#94A3B8"));
-        inputBox.setTextColor(Color.WHITE);
-        inputBox.setMinLines(5);
-        inputBox.setGravity(Gravity.TOP);
-        root.addView(inputBox);
+        inputBox.setHint("Notes paste pannunga...");
+        inputBox.setMaxLines(4);
+        bar.addView(inputBox, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button analyse = new Button(this);
-        analyse.setText("Summarise + Predict Exam Questions");
-        analyse.setOnClickListener(v -> analyse(inputBox.getText().toString()));
-        root.addView(analyse);
-
-        outputView = new TextView(this);
-        outputView.setTextColor(Color.parseColor("#E2E8F0"));
-        outputView.setTextSize(16);
-        outputView.setPadding(0, 32, 0, 32);
-        outputView.setTextIsSelectable(true);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(outputView);
-        root.addView(scroll);
+        Button send = new Button(this);
+        send.setText("➤");
+        send.setTextSize(20);
+        send.setOnClickListener(v -> {
+            String text = inputBox.getText().toString().trim();
+            if (!text.isEmpty()) {
+                addBubble(text.length() > 300 ? text.substring(0, 300) + "..." : text, true);
+                inputBox.setText("");
+                analyse(text);
+            }
+        });
+        bar.addView(send, new LinearLayout.LayoutParams(130, 130));
+        root.addView(bar);
 
         setContentView(root);
+    }
+
+    private void addBubble(String message, boolean mine) {
+        TextView bubble = new TextView(this);
+        bubble.setText(message);
+        bubble.setTextSize(16);
+        bubble.setTextIsSelectable(true);
+        bubble.setPadding(36, 28, 36, 28);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(48);
+        if (mine) {
+            bg.setColor(Color.parseColor("#EC4899"));
+            bubble.setTextColor(Color.WHITE);
+        } else {
+            bg.setColor(Color.WHITE);
+            bubble.setTextColor(Color.parseColor("#111827"));
+        }
+        bubble.setBackground(bg);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(mine ? Gravity.END : Gravity.START);
+        row.setPadding(0, 10, 0, 10);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.82);
+        row.addView(bubble, lp);
+        chatContainer.addView(row);
+        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     private void pickFile() {
@@ -120,20 +191,20 @@ public class MainActivity extends Activity {
         Uri uri = data.getData();
         if (uri == null) return;
         String type = getContentResolver().getType(uri);
-        outputView.setText("Reading your material...");
+        addBubble("Reading your material... ⏳", false);
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 if (type != null && type.startsWith("image/")) {
                     ocrImage(uri);
                 } else if (type != null && type.contains("pdf")) {
                     String text = readPdf(uri);
-                    runOnUiThread(() -> { inputBox.setText(text); analyse(text); });
+                    runOnUiThread(() -> analyse(text));
                 } else {
                     String text = readText(uri);
-                    runOnUiThread(() -> { inputBox.setText(text); analyse(text); });
+                    runOnUiThread(() -> analyse(text));
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> outputView.setText("Could not read that file: " + e.getMessage()));
+                runOnUiThread(() -> addBubble("Could not read that file: " + e.getMessage(), false));
             }
         });
     }
@@ -167,14 +238,13 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(result -> {
                     String text = result.getText();
                     if (text.trim().isEmpty()) {
-                        outputView.setText("No text found in that image. Try a clearer photo of your notes.");
+                        addBubble("No text found in that image. Try a clearer photo of your notes.", false);
                     } else {
-                        inputBox.setText(text);
                         analyse(text);
                     }
                 })
                 .addOnFailureListener(e ->
-                        outputView.setText("OCR failed: " + e.getMessage()));
+                        addBubble("OCR failed: " + e.getMessage(), false));
     }
 
     // ---------- Study engine (on-device) ----------
@@ -202,7 +272,7 @@ public class MainActivity extends Activity {
             out.append("Q").append(i++).append(". ").append(pair[0]).append("\n");
             out.append("Ans: ").append(pair[1]).append("\n\n");
         }
-        outputView.setText(out.toString());
+        addBubble(out.toString(), false);
     }
 
     private List<String> splitSentences(String text) {
