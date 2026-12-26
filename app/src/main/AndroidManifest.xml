@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:label="StudyMate AI"
+        android:icon="@drawable/ic_logo"
         android:theme="@style/Theme.StudyMate"
         android:allowBackup="true">
         <activity
